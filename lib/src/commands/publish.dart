@@ -83,9 +83,8 @@ class Publish extends DirCommand<void> {
   ///   publish flow records its per-registry resume marker there, which is why
   ///   it has to run *between* the two uploads rather than after both: when the
   ///   second one fails, the first must already be marked as done.
-  /// - [ignoreNpmScripts] uploads to npm with `--ignore-scripts`: the caller
-  ///   already ran what the package's publish scripts would run — built it,
-  ///   and tested it where the checks had not passed for this state.
+  /// - [ignoreNpmScripts] uploads to npm with `--ignore-scripts`, without
+  ///   the package's publish scripts — for a caller that ran what they do.
   @override
   Future<void> get({
     required Directory directory,
