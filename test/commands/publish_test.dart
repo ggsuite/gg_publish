@@ -806,32 +806,47 @@ Package has 1 warning.''';
           await tsDir.delete(recursive: true);
         });
 
-        test('runs »pnpm publish --no-git-checks« for pnpm', () async {
-          final pnpmDir = await Directory.systemTemp.createTemp();
-          File('${pnpmDir.path}/package.json')
-              .writeAsStringSync('{"name": "ts", "version": "1.0.0"}');
-          File('${pnpmDir.path}/tsconfig.json').writeAsStringSync('{}');
-          // The pnpm lockfile makes the project a pnpm project.
-          File('${pnpmDir.path}/pnpm-lock.yaml').writeAsStringSync('');
+        for (final ignoreNpmScripts in [false, true]) {
+          test(
+            'runs »pnpm publish --no-git-checks« for pnpm'
+            '${ignoreNpmScripts ? ', with »--ignore-scripts« on request' : ''}',
+            () async {
+              final pnpmDir = await Directory.systemTemp.createTemp();
+              File('${pnpmDir.path}/package.json')
+                  .writeAsStringSync('{"name": "ts", "version": "1.0.0"}');
+              File('${pnpmDir.path}/tsconfig.json').writeAsStringSync('{}');
+              // The pnpm lockfile makes the project a pnpm project.
+              File('${pnpmDir.path}/pnpm-lock.yaml').writeAsStringSync('');
 
-          when(() => isVersionPrepared.get(ggLog: ggLog, directory: pnpmDir))
-              .thenAnswer((_) async => true);
-          when(
-            () => processWrapper.start(
-              'pnpm',
-              ['publish', '--no-git-checks'],
-              workingDirectory: pnpmDir.path,
-              runInShell: true,
-              mode: ProcessStartMode.inheritStdio,
-            ),
-          ).thenAnswer((_) => Future.value(process));
+              when(
+                () => isVersionPrepared.get(ggLog: ggLog, directory: pnpmDir),
+              ).thenAnswer((_) async => true);
+              when(
+                () => processWrapper.start(
+                  'pnpm',
+                  [
+                    'publish',
+                    '--no-git-checks',
+                    if (ignoreNpmScripts) '--ignore-scripts',
+                  ],
+                  workingDirectory: pnpmDir.path,
+                  runInShell: true,
+                  mode: ProcessStartMode.inheritStdio,
+                ),
+              ).thenAnswer((_) => Future.value(process));
 
-          final future = publish.exec(directory: pnpmDir, ggLog: ggLog);
-          process.exit(0);
-          await future;
+              final future = publish.exec(
+                directory: pnpmDir,
+                ggLog: ggLog,
+                ignoreNpmScripts: ignoreNpmScripts,
+              );
+              process.exit(0);
+              await future;
 
-          await pnpmDir.delete(recursive: true);
-        });
+              await pnpmDir.delete(recursive: true);
+            },
+          );
+        }
 
         group('when the interactive publish fails', () {
           late Directory pnpmDir;
