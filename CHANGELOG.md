@@ -6,6 +6,7 @@
 
 - Upgrade the SDK, the dependencies and the DNA
 - Upgrade the SDK and the DNA and run migrate_doc_structure.dart
+- Upload to npm with --ignore-scripts when the caller ran the publish scripts itself
 
 ## 4.10.4 - 2026-11-14
 

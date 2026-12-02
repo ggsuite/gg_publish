@@ -61,6 +61,7 @@ class Publish extends DirCommand<void> {
     bool? askBeforePublishing,
     Set<PublishTarget>? targets,
     Future<void> Function(PublishTarget target)? onPublished,
+    bool ignoreNpmScripts = false,
     Map<String, dynamic> options = const {},
   }) async => get(
     directory: directory,
@@ -68,6 +69,7 @@ class Publish extends DirCommand<void> {
     askBeforePublishing: askBeforePublishing,
     targets: targets,
     onPublished: onPublished,
+    ignoreNpmScripts: ignoreNpmScripts,
   );
 
   // ...........................................................................
@@ -81,6 +83,9 @@ class Publish extends DirCommand<void> {
   ///   publish flow records its per-registry resume marker there, which is why
   ///   it has to run *between* the two uploads rather than after both: when the
   ///   second one fails, the first must already be marked as done.
+  /// - [ignoreNpmScripts] uploads to npm with `--ignore-scripts`: the caller
+  ///   already ran what the package's publish scripts would run — built it,
+  ///   and tested it where the checks had not passed for this state.
   @override
   Future<void> get({
     required Directory directory,
@@ -88,6 +93,7 @@ class Publish extends DirCommand<void> {
     bool? askBeforePublishing,
     Set<PublishTarget>? targets,
     Future<void> Function(PublishTarget target)? onPublished,
+    bool ignoreNpmScripts = false,
   }) async {
     // The publish itself logs what it does, so this is a plain announcement
     // rather than a status line: there is no spinner to overwrite, and a
@@ -100,6 +106,7 @@ class Publish extends DirCommand<void> {
       askBeforePublishing: askBeforePublishing ?? _askBeforePublishing,
       requested: targets,
       onPublished: onPublished,
+      ignoreNpmScripts: ignoreNpmScripts,
     );
   }
 
@@ -122,6 +129,7 @@ class Publish extends DirCommand<void> {
     required bool askBeforePublishing,
     required Set<PublishTarget>? requested,
     required Future<void> Function(PublishTarget target)? onPublished,
+    required bool ignoreNpmScripts,
   }) async {
     // Is version prepared?
     final isVersionPrepared = await _isVersionPrepared.get(
@@ -171,7 +179,13 @@ class Publish extends DirCommand<void> {
         // it again would be rejected by the registry — but the caller still has
         // to learn that this registry is settled, or a resume would retry it.
         if (!publishedManually.contains(target)) {
-          await _upload(target, directory, ggLog, askBeforePublishing);
+          await _upload(
+            target,
+            directory,
+            ggLog,
+            askBeforePublishing,
+            ignoreNpmScripts: ignoreNpmScripts,
+          );
         }
         done.add(target);
         await onPublished?.call(target);
@@ -360,8 +374,9 @@ class Publish extends DirCommand<void> {
     PublishTarget target,
     Directory directory,
     GgLog ggLog,
-    bool askBeforePublishing,
-  ) async {
+    bool askBeforePublishing, {
+    required bool ignoreNpmScripts,
+  }) async {
     if (target == PublishTarget.pubDev) {
       final catalog = _catalog ?? await LanguageCatalog.load();
       final command = target.specIn(directory, catalog).command('publish');
@@ -397,6 +412,7 @@ class Publish extends DirCommand<void> {
     final publish = detectTypeScriptPackageManager(directory).publishCommand;
     await _publishInteractive(directory, ggLog, publish.executable, <String>[
       ...publish.args,
+      if (ignoreNpmScripts) '--ignore-scripts',
       ...await _npmDistTagArgs(directory),
     ]);
   }

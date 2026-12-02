@@ -833,6 +833,37 @@ Package has 1 warning.''';
           await pnpmDir.delete(recursive: true);
         });
 
+        test('adds »--ignore-scripts« when the caller ran the publish scripts '
+            'itself', () async {
+          final pnpmDir = await Directory.systemTemp.createTemp();
+          File('${pnpmDir.path}/package.json')
+              .writeAsStringSync('{"name": "ts", "version": "1.0.0"}');
+          File('${pnpmDir.path}/tsconfig.json').writeAsStringSync('{}');
+          File('${pnpmDir.path}/pnpm-lock.yaml').writeAsStringSync('');
+
+          when(() => isVersionPrepared.get(ggLog: ggLog, directory: pnpmDir))
+              .thenAnswer((_) async => true);
+          when(
+            () => processWrapper.start(
+              'pnpm',
+              ['publish', '--no-git-checks', '--ignore-scripts'],
+              workingDirectory: pnpmDir.path,
+              runInShell: true,
+              mode: ProcessStartMode.inheritStdio,
+            ),
+          ).thenAnswer((_) => Future.value(process));
+
+          final future = publish.exec(
+            directory: pnpmDir,
+            ggLog: ggLog,
+            ignoreNpmScripts: true,
+          );
+          process.exit(0);
+          await future;
+
+          await pnpmDir.delete(recursive: true);
+        });
+
         group('when the interactive publish fails', () {
           late Directory pnpmDir;
 
