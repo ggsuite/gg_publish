@@ -6,3 +6,5 @@
 dependency_overrides:
   gg_lang:
     path: ../gg_lang
+  gg_version:
+    path: ../gg_version
