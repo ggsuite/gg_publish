@@ -9,7 +9,7 @@
   "name": "gg_publish",
 
   // 1-2 sentence summary about this repo.
-  "summary": "Tools and checks for publishing Dart, Flutter and npm packages: what a registry holds, preparing the next version, the upload to pub.dev and npm, waiting until a registry shows a version.",
+  "summary": "Tools and checks for publishing Dart, Flutter and npm packages: what a registry holds, preparing the next version, the upload to pub.dev and npm (optionally without the package scripts), waiting until a registry shows a version.",
 
   // 1-3 bullet points: the problem space.
   "domain": [
@@ -38,7 +38,7 @@
     "usedBy": {
       "gg_one_core": "PublishTo, PublishedVersion, IsPublished, IsUpgraded, IsFeatureBranch in the checks",
       "gg_one_commit": "IsUpgraded, IsFeatureBranch, IsMainBranch",
-      "gg_one_do_publish": "PrepareNextVersion, WaitUntilPublished, SyncHybridVersions, RemoveVersionTag, MainBranch",
+      "gg_one_do_publish": "Publish (ignoreNpmScripts), PrepareNextVersion, WaitUntilPublished, SyncHybridVersions, RemoveVersionTag, MainBranch",
       "gg_one_merge": "MainBranch",
       "gg_multi_core": "PublishedVersion, IsFeatureBranch",
       "gg_multi_commit": "MainBranch, IsFeatureBranch",
